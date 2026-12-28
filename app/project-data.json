@@ -1,0 +1,32 @@
+{
+  "projects": [
+    {
+      "name": "Atlas Website Refresh",
+      "owner": "Maya Chen",
+      "status": "In progress",
+      "recentActivity": "Homepage prototype shared for team review.",
+      "priority": "High"
+    },
+    {
+      "name": "Mobile Onboarding",
+      "owner": "Jordan Lee",
+      "status": "On track",
+      "recentActivity": "Usability feedback incorporated into the next flow.",
+      "priority": "Medium"
+    },
+    {
+      "name": "Analytics Foundations",
+      "owner": "Sam Rivera",
+      "status": "At risk",
+      "recentActivity": "Waiting on the event taxonomy review.",
+      "priority": "High"
+    },
+    {
+      "name": "Help Center Migration",
+      "owner": "Alex Morgan",
+      "status": "Planned",
+      "recentActivity": "Content inventory completed; kickoff is next week.",
+      "priority": "Low"
+    }
+  ]
+}

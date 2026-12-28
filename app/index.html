@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="A quick view of project ownership, status, activity, and priority.">
+    <title>Project Pulse</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="dashboard">
+      <header class="dashboard-header">
+        <p class="eyebrow">Team overview</p>
+        <h1>Project Pulse</h1>
+        <p>See what teams are working on and what needs attention.</p>
+      </header>
+
+      <section aria-labelledby="projects-heading">
+        <div class="section-heading">
+          <h2 id="projects-heading">Projects</h2>
+        </div>
+        <p id="project-message" role="status" aria-live="polite">Loading projects…</p>
+        <div id="project-grid" class="project-grid" aria-busy="true"></div>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        const grid = document.getElementById("project-grid");
+        const message = document.getElementById("project-message");
+        const requiredFields = ["name", "owner", "status", "recentActivity", "priority"];
+
+        function showState(text, className) {
+          grid.replaceChildren();
+          const state = document.createElement("p");
+          state.className = className;
+          state.textContent = text;
+          grid.append(state);
+        }
+
+        function addDetail(card, label, value, className) {
+          const detail = document.createElement("p");
+          if (className) detail.className = className;
+          const term = document.createElement("span");
+          term.className = "detail-label";
+          term.textContent = `${label}: `;
+          detail.append(term, document.createTextNode(value));
+          card.append(detail);
+          return detail;
+        }
+
+        function normalizeValue(value) {
+          return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-");
+        }
+
+        function renderProject(project) {
+          const card = document.createElement("article");
+          card.className = "project-card";
+
+          const heading = document.createElement("h3");
+          heading.textContent = project.name.trim();
+          card.append(heading);
+
+          const owner = document.createElement("p");
+          owner.className = "owner";
+          owner.textContent = `Owner: ${project.owner.trim()}`;
+          card.append(owner);
+
+          const status = document.createElement("p");
+          status.append(document.createTextNode("Status: "));
+          const badge = document.createElement("span");
+          badge.className = "status-badge";
+          badge.textContent = project.status.trim();
+          badge.dataset.status = normalizeValue(project.status);
+          status.append(badge);
+          card.append(status);
+
+          addDetail(card, "Recent activity", project.recentActivity.trim(), "activity");
+          const priority = addDetail(card, "Priority", project.priority.trim(), "priority");
+          priority.dataset.priority = normalizeValue(project.priority);
+          return card;
+        }
+
+        function isValidProject(project) {
+          return project !== null
+            && typeof project === "object"
+            && !Array.isArray(project)
+            && requiredFields.every((field) =>
+              typeof project[field] === "string" && project[field].trim().length > 0
+            );
+        }
+
+        async function loadProjects() {
+          try {
+            const response = await fetch("project-data.json");
+            if (!response.ok) {
+              throw new Error(`The project data request failed (HTTP ${response.status}).`);
+            }
+
+            const data = await response.json();
+            if (data === null || typeof data !== "object" || !Array.isArray(data.projects)) {
+              throw new Error('The project data is malformed: expected an object with a "projects" array.');
+            }
+
+            const projects = data.projects.filter(isValidProject);
+            const invalidCount = data.projects.length - projects.length;
+
+            if (projects.length === 0 && invalidCount > 0) {
+              showState("Project data is malformed: no records have all required fields.", "empty-state");
+              message.textContent = "Unable to display project data.";
+              return;
+            }
+
+            if (projects.length === 0) {
+              showState("No projects yet. Add projects to project-data.json to see them here.", "empty-state");
+              message.textContent = "No projects to display.";
+              return;
+            }
+
+            grid.replaceChildren(...projects.map(renderProject));
+            message.textContent = invalidCount > 0
+              ? `${invalidCount} malformed project record${invalidCount === 1 ? " was" : "s were"} skipped.`
+              : `${projects.length} project${projects.length === 1 ? "" : "s"} loaded.`;
+            if (invalidCount > 0) message.setAttribute("role", "alert");
+          } catch (error) {
+            const explanation = error instanceof Error ? error.message : "An unexpected error occurred.";
+            showState(`Unable to load projects. ${explanation}`, "empty-state");
+            message.textContent = "Project data could not be loaded.";
+            message.setAttribute("role", "alert");
+          } finally {
+            grid.setAttribute("aria-busy", "false");
+          }
+        }
+
+        loadProjects();
+      })();
+    </script>
+  </body>
+</html>
